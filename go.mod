@@ -18,7 +18,7 @@ require (
 	github.com/twmb/murmur3 v1.2.2 // ext/approx
 	golang.org/x/crypto v0.60.0 // vfs/adiantum vfs/xts
 	golang.org/x/sync v0.25.0 // test
-	golang.org/x/text v0.44.0 // ext/unicode
+	golang.org/x/text v0.45.0 // ext/unicode
 	lukechampine.com/adiantum v1.1.1 // vfs/adiantum
 )
 
