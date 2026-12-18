@@ -556,7 +556,7 @@ func Test_rows_ScanColumn(t *testing.T) {
 	if err == nil {
 		t.Error("want error")
 	}
-	// Go 1.27
+	// TODO(go1.27): drop "sql: Scan error" fallback.
 	err = db.QueryRow(`SELECT datetime()`).Scan(&tm)
 	if err != nil && !strings.HasPrefix(err.Error(), "sql: Scan error") {
 		t.Error(err)
@@ -570,7 +570,7 @@ func Test_rows_ScanColumn(t *testing.T) {
 	if err != nil {
 		t.Error(err)
 	}
-	// Go 1.27
+	// TODO(go1.27): drop "sql: Scan error" fallback.
 	err = db.QueryRow(`SELECT datetime()`).Scan(&nt)
 	if err != nil && !strings.HasPrefix(err.Error(), "sql: Scan error") {
 		t.Error(err)

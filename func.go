@@ -257,8 +257,7 @@ func callbackArgs(db *Conn, nArg int32, pArg ptr_t) *[]Value {
 	arg, ok := valueArgsPool.Get().(*[]Value)
 	if !ok || cap(*arg) < int(nArg) {
 		max := valueArgsLen.Or(nArg) | nArg
-		lst := make([]Value, max)
-		arg = &lst
+		arg = new(make([]Value, max))
 	}
 	lst := (*arg)[:nArg]
 	for i := range lst {

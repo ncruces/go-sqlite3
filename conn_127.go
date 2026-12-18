@@ -13,6 +13,7 @@ import (
 //
 // https://sqlite.org/c3ref/create_module.html
 func (c *Conn) CreateModule[T VTab](name string, create, connect VTabConstructor[T]) error {
+	// TODO(go1.27): add //go:fix inline to CreateModule and update callers.
 	return CreateModule(c, name, create, connect)
 }
 
@@ -20,6 +21,7 @@ func (c *Conn) CreateModule[T VTab](name string, create, connect VTabConstructor
 //
 // https://sqlite.org/loadext.html
 func (c *Conn) ExtensionInit[Env any, Mod ExtensionLibrary](init func(env Env) Mod, info ExtensionInfo) error {
+	// TODO(go1.27): add //go:fix inline to ExtensionInit and update callers.
 	return ExtensionInit(c, init, info)
 }
 
