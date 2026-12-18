@@ -8,8 +8,7 @@ func getFloat64s(count int) *[]float64 {
 	if p, ok := float64sPool.Get().(*[]float64); ok && cap(*p) >= count {
 		return p
 	}
-	w := make([]float64, 0, count)
-	return &w
+	return new(make([]float64, 0, count))
 }
 
 func returnFloat64s(p *[]float64) {

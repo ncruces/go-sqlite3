@@ -374,7 +374,7 @@ func (c *Conn) SetInterrupt(ctx context.Context) (old context.Context) {
 
 func (e env) Xgo_progress_handler(_ int32) (interrupt int32) {
 	// go.dev/src/runtime/proc.go
-	const haveSysmon = runtime.GOARCH != "wasm"
+	const haveSysmon = runtime.GOARCH != "wasm" && runtime.GOARCH != "wasm32"
 
 	if c, ok := e.DB.(*Conn); ok {
 		if !haveSysmon {
