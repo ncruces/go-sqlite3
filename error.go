@@ -172,8 +172,7 @@ func errorCode(err error, def ErrorCode) (msg string, code res_t) {
 		return code.msg, res_t(code.code)
 	}
 
-	var xcode xErrorCode
-	if errors.As(err, &xcode) {
+	if xcode, ok := errors.AsType[xErrorCode](err); ok {
 		code = res_t(xcode)
 	} else {
 		code = res_t(def)

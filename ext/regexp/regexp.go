@@ -159,7 +159,7 @@ func regexCount(ctx sqlite3.Context, arg ...sqlite3.Value) {
 		pos := arg[2].Int()
 		text = text[skip(text, pos):]
 	}
-	ctx.ResultInt(len(re.FindAll(text, -1)))
+	ctx.ResultInt(countMatches(re, text))
 }
 
 func regexSubstr(ctx sqlite3.Context, arg ...sqlite3.Value) {
@@ -235,9 +235,7 @@ func regexReplace(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	res := text
 	pos = skip(text, pos)
 	if n > 0 {
-		all := re.FindAllSubmatchIndex(text[pos:], n)
-		if n <= len(all) {
-			loc := all[n-1]
+		if loc := findMatch(re, text[pos:], n, true); loc != nil {
 			res = text[:pos+loc[0]]
 			res = re.Expand(res, repl, text[pos:], loc)
 			res = append(res, text[pos+loc[1]:]...)
@@ -248,30 +246,11 @@ func regexReplace(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	ctx.ResultRawText(res)
 }
 
-func regexFind(re *regexp.Regexp, text []byte, pos, n, subexpr int) (loc []int) {
+func regexFind(re *regexp.Regexp, text []byte, pos, n, subexpr int) []int {
 	pos = skip(text, pos)
 	text = text[pos:]
 
-	if n <= 1 {
-		if subexpr == 0 {
-			loc = re.FindIndex(text)
-		} else {
-			loc = re.FindSubmatchIndex(text)
-		}
-	} else {
-		if subexpr == 0 {
-			all := re.FindAllIndex(text, n)
-			if n <= len(all) {
-				loc = all[n-1]
-			}
-		} else {
-			all := re.FindAllSubmatchIndex(text, n)
-			if n <= len(all) {
-				loc = all[n-1]
-			}
-		}
-	}
-
+	loc := findMatch(re, text, n, subexpr != 0)
 	if 2+2*subexpr <= len(loc) {
 		loc = loc[2*subexpr : 2+2*subexpr]
 		loc[0] += pos
@@ -279,6 +258,16 @@ func regexFind(re *regexp.Regexp, text []byte, pos, n, subexpr int) (loc []int) 
 		return loc
 	}
 	return nil
+}
+
+func findMatch(re *regexp.Regexp, text []byte, n int, submatch bool) []int {
+	if n <= 1 {
+		if submatch {
+			return re.FindSubmatchIndex(text)
+		}
+		return re.FindIndex(text)
+	}
+	return findMatchN(re, text, n, submatch)
 }
 
 func skip(text []byte, start int) int {

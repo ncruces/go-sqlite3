@@ -11,6 +11,8 @@ import (
 	"github.com/ncruces/go-sqlite3/internal/util"
 )
 
+// TODO(go1.27): consider accepting variadic json.Options on JSON, ResultJSON, BindJSON, ColumnJSON, and Value.JSON.
+
 // JSON returns a value that can be used as an argument to
 // [database/sql.DB.Exec], [database/sql.Row.Scan] and similar methods to
 // store value as JSON, or decode JSON into value.

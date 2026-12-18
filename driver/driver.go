@@ -799,6 +799,7 @@ func (r *rows) ColumnTypeDatabaseTypeName(index int) string {
 	r.loadColumnMetadata()
 	decl := r.types[index]
 	if len := len(decl); len > 0 && decl[len-1] == ')' {
+		// TODO(go1.27): use strings.CutLast.
 		if i := strings.LastIndexByte(decl, '('); i >= 0 {
 			decl = decl[:i]
 		}
