@@ -261,6 +261,10 @@ jobs:
     - name: Test
       run: go test ./...
 
+    - uses: docker/setup-qemu-action@v4
+      with:
+        platforms: arm
+
     - name: Test 32-bit
       run: GOARCH=arm GOARM=7 go test ./...
 
