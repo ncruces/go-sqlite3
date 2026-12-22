@@ -261,11 +261,19 @@ jobs:
     - name: Test
       run: go test ./...
 
-    - uses: docker/setup-qemu-action@v4
-      with:
-        platforms: arm
+    - name: Check 32-bit support
+      id: arm32
+      run: |
+        printf 'package main\nfunc main() {}\n' > "$RUNNER_TEMP/arm32.go"
+        GOARCH=arm GOARM=7 go build -o "$RUNNER_TEMP/arm32" "$RUNNER_TEMP/arm32.go"
+        if "$RUNNER_TEMP/arm32"; then
+          echo "supported=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::Runner cannot execute 32-bit ARM binaries; skipping 32-bit tests."
+        fi
 
     - name: Test 32-bit
+      if: steps.arm32.outputs.supported == 'true'
       run: GOARCH=arm GOARM=7 go test ./...
 
   test-os-other:
