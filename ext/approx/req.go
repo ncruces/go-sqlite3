@@ -133,7 +133,7 @@ func validRank(v float32) error {
 
 func validQuantile(p float32) error {
 	if !(0 <= p && p <= 1) {
-		return fmt.Errorf("approx: invalid quantile: %f", p)
+		return fmt.Errorf("approx: invalid quantile: %g", p)
 	}
 	return nil
 }

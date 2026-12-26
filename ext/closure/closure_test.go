@@ -147,6 +147,28 @@ func TestRegister(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	stmt, _, err = db.Prepare(`
+		SELECT COUNT(*) FROM closure
+		 WHERE root = 11
+		   AND tablename='employees'
+		   AND idcolumn='id'
+		   AND parentcolumn='parent_id'
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stmt.Close()
+
+	if !stmt.Step() {
+		t.Error("want row")
+	}
+	if got := stmt.ColumnInt(0); got != 10 {
+		t.Errorf("got %d, want 10", got)
+	}
+	if err := stmt.Close(); err != nil {
+		t.Fatal(err)
+	}
+
 	err = db.Close()
 	if err != nil {
 		t.Fatal(err)

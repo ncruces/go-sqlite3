@@ -98,7 +98,7 @@ func create(db *sqlite3.Conn, _, schema, table string, arg ...string) (_ *bloom,
 
 	err = db.Exec(fmt.Sprintf(
 		`INSERT INTO %s.%s (rowid, data, p, n, m, k)
-		 VALUES (1, zeroblob(%d), %f, %d, %d, %d)`,
+		 VALUES (1, zeroblob(%d), %g, %d, %d, %d)`,
 		sqlite3.QuoteIdentifier(b.schema), sqlite3.QuoteIdentifier(b.storage),
 		b.bytes, b.prob, nelem, 8*b.bytes, b.hashes))
 	if err != nil {
@@ -139,6 +139,9 @@ func connect(db *sqlite3.Conn, _, schema, table string, arg ...string) (_ *bloom
 	b.bytes = load.ColumnInt64(0)
 	b.prob = load.ColumnFloat(1)
 	b.hashes = load.ColumnInt(2)
+	if b.bytes <= 0 || b.hashes <= 0 {
+		return nil, sqlite3.CORRUPT_VTAB
+	}
 	return &b, nil
 }
 
@@ -244,7 +247,7 @@ func (b *bloom) Update(arg ...sqlite3.Value) (rowid int64, err error) {
 		if err != nil {
 			return 0, err
 		}
-		_, err = f.Read(buf[:])
+		_, err = io.ReadFull(f, buf[:])
 		if err != nil {
 			return 0, err
 		}
@@ -295,7 +298,7 @@ func (c *cursor) Filter(idxNum int, idxStr string, arg ...sqlite3.Value) error {
 		if err != nil {
 			return err
 		}
-		_, err = f.Read(buf[:])
+		_, err = io.ReadFull(f, buf[:])
 		if err != nil {
 			return err
 		}

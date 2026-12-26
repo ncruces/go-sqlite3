@@ -60,12 +60,12 @@ func (q *percentile) Step(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	}
 	// Check quantile bounds.
 	if !(0 <= q.pct && q.pct <= 1) {
-		ctx.ResultError(fmt.Errorf("percentile: invalid quantile: %f", q.pct))
+		ctx.ResultError(fmt.Errorf("percentile: invalid quantile: %g", q.pct))
 		return
 	}
 	for _, pct := range q.pcts {
 		if !(0 <= pct && pct <= 1) {
-			ctx.ResultError(fmt.Errorf("percentile: invalid quantile: %f", pct))
+			ctx.ResultError(fmt.Errorf("percentile: invalid quantile: %g", pct))
 			return
 		}
 	}

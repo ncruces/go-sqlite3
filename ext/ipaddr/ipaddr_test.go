@@ -85,4 +85,17 @@ func TestRegister(t *testing.T) {
 	if got != "1" {
 		t.Fatalf("got %s", got)
 	}
+
+	err = db.QueryRowContext(ctx, `SELECT ipoverlaps('10.0.0.0/8', '192.168.0.0/16')`).Scan(&got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "0" {
+		t.Fatalf("got %s", got)
+	}
+
+	err = db.QueryRowContext(ctx, `SELECT ipoverlaps('10.0.0.0/8', 'invalid')`).Scan(&got)
+	if err == nil {
+		t.Fatal("want error")
+	}
 }

@@ -48,7 +48,7 @@ func overlaps(ctx sqlite3.Context, arg ...sqlite3.Value) {
 		ctx.ResultError(err)
 		return // notest
 	}
-	prefix2, err := netip.ParsePrefix(arg[0].Text())
+	prefix2, err := netip.ParsePrefix(arg[1].Text())
 	if err != nil {
 		ctx.ResultError(err)
 		return // notest

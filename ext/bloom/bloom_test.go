@@ -2,6 +2,7 @@ package bloom_test
 
 import (
 	_ "embed"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -79,6 +80,18 @@ func TestRegister(t *testing.T) {
 	}
 
 	err = db.Exec(`ALTER TABLE sports_cars RENAME TO fast_cars`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = db.Exec(`
+		CREATE VIRTUAL TABLE tiny USING bloom_filter(1, 0.5);
+		INSERT INTO tiny VALUES ('hello');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = db.Exec(`SELECT COUNT(*) FROM tiny('hello')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,5 +203,31 @@ func Test_errors(t *testing.T) {
 	err = db.Exec(`CREATE VIRTUAL TABLE sports_cars USING bloom_filter(20, 0.9, 'a')`)
 	if err == nil {
 		t.Error("want error")
+	}
+
+	for _, sql := range []string{
+		`UPDATE b_storage SET m = 0`,
+		`UPDATE b_storage SET k = 0`,
+	} {
+		dsn := "file:" + filepath.ToSlash(filepath.Join(t.TempDir(), "corrupt.db")) + "?nolock=1"
+		db, err := sqlite3.OpenContext(testcfg.Context(t), dsn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = db.Exec(`CREATE VIRTUAL TABLE b USING bloom_filter(20);` + sql)
+		db.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		db, err = sqlite3.OpenContext(testcfg.Context(t), dsn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = db.Exec(`SELECT COUNT(*) FROM b('missing')`)
+		db.Close()
+		if !errors.Is(err, sqlite3.CORRUPT_VTAB) {
+			t.Errorf("%s: got %v, want CORRUPT_VTAB", sql, err)
+		}
 	}
 }

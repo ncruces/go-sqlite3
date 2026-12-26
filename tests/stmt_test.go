@@ -753,7 +753,7 @@ func TestStmt_Columns(t *testing.T) {
 			t.Errorf("got %d, want 0", got)
 		}
 		if got := dest[1]; got != float64(0.5) {
-			t.Errorf("got %f, want 0.5", got)
+			t.Errorf("got %g, want 0.5", got)
 		}
 		if got := dest[2]; got != "abc" {
 			t.Errorf("got %q, want 'abc'", got)

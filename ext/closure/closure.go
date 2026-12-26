@@ -210,7 +210,7 @@ func (c *cursor) Filter(idxNum int, idxStr string, arg ...sqlite3.Value) error {
 	c.nodes = []node{{root, 0}}
 	set := set[int64]{}
 	set.add(root)
-	for i := range c.nodes {
+	for i := 0; i < len(c.nodes); i++ { // c.nodes grows
 		curr := c.nodes[i]
 		if curr.depth >= maxDepth {
 			continue

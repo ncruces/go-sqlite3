@@ -17,6 +17,7 @@ import (
 	"errors"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -116,7 +117,11 @@ func load(ctx sqlite3.Context, arg []sqlite3.Value, i int) (*regexp.Regexp, erro
 	if !ok {
 		re, ok = arg[i].Pointer().(*regexp.Regexp)
 		if !ok {
-			r, err := regexp.Compile(arg[i].Text())
+			s := arg[i].RawText()
+			if s == nil {
+				return nil, nil
+			}
+			r, err := regexp.Compile(string(s))
 			if err != nil {
 				return nil, err
 			}
@@ -129,32 +134,41 @@ func load(ctx sqlite3.Context, arg []sqlite3.Value, i int) (*regexp.Regexp, erro
 
 func regex(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 0)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 	text := arg[1].RawText()
+	if text == nil {
+		return
+	}
 	ctx.ResultBool(re.Match(text))
 }
 
 func regexLike(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 1)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 	text := arg[0].RawText()
+	if text == nil {
+		return
+	}
 	ctx.ResultBool(re.Match(text))
 }
 
 func regexCount(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 1)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 
 	text := arg[0].RawText()
+	if text == nil {
+		return
+	}
 	if len(arg) > 2 {
 		pos := arg[2].Int()
 		text = text[skip(text, pos):]
@@ -164,12 +178,15 @@ func regexCount(ctx sqlite3.Context, arg ...sqlite3.Value) {
 
 func regexSubstr(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 1)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 
 	text := arg[0].RawText()
+	if text == nil {
+		return
+	}
 	var pos, n, subexpr int
 	if len(arg) > 2 {
 		pos = arg[2].Int()
@@ -189,12 +206,15 @@ func regexSubstr(ctx sqlite3.Context, arg ...sqlite3.Value) {
 
 func regexInstr(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 1)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 
 	text := arg[0].RawText()
+	if text == nil {
+		return
+	}
 	var pos, n, end, subexpr int
 	if len(arg) > 2 {
 		pos = arg[2].Int()
@@ -211,19 +231,24 @@ func regexInstr(ctx sqlite3.Context, arg ...sqlite3.Value) {
 
 	loc := regexFind(re, text, pos, n, subexpr)
 	if loc != nil {
-		ctx.ResultInt(loc[end] + 1)
+		ctx.ResultInt(utf8.RuneCount(text[:loc[end]]) + 1)
+	} else {
+		ctx.ResultInt(0)
 	}
 }
 
 func regexReplace(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	re, err := load(ctx, arg, 1)
-	if err != nil {
+	if re == nil {
 		ctx.ResultError(err)
 		return // notest
 	}
 
 	repl := arg[2].RawText()
 	text := arg[0].RawText()
+	if text == nil || repl == nil {
+		return
+	}
 	var pos, n int
 	if len(arg) > 3 {
 		pos = arg[3].Int()
@@ -236,12 +261,12 @@ func regexReplace(ctx sqlite3.Context, arg ...sqlite3.Value) {
 	pos = skip(text, pos)
 	if n > 0 {
 		if loc := findMatch(re, text[pos:], n, true); loc != nil {
-			res = text[:pos+loc[0]]
+			res = slices.Clip(text[:pos+loc[0]])
 			res = re.Expand(res, repl, text[pos:], loc)
 			res = append(res, text[pos+loc[1]:]...)
 		}
 	} else {
-		res = append(text[:pos], re.ReplaceAll(text[pos:], repl)...)
+		res = append(slices.Clip(text[:pos]), re.ReplaceAll(text[pos:], repl)...)
 	}
 	ctx.ResultRawText(res)
 }
@@ -251,8 +276,11 @@ func regexFind(re *regexp.Regexp, text []byte, pos, n, subexpr int) []int {
 	text = text[pos:]
 
 	loc := findMatch(re, text, n, subexpr != 0)
-	if 2+2*subexpr <= len(loc) {
+	if 0 <= subexpr && subexpr < len(loc)/2 {
 		loc = loc[2*subexpr : 2+2*subexpr]
+		if loc[0] < 0 {
+			return nil // unmatched group
+		}
 		loc[0] += pos
 		loc[1] += pos
 		return loc
