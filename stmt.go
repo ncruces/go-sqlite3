@@ -557,7 +557,8 @@ func (s *Stmt) ColumnRawBlob(col int) []byte {
 func (s *Stmt) columnRawBytes(col int, ptr ptr_t, nul int32) []byte {
 	if ptr == 0 {
 		rc := res_t(s.c.wrp.Xsqlite3_errcode(int32(s.c.handle)))
-		if rc != _ROW && rc != _DONE {
+		switch ErrorCode(rc) {
+		case NOMEM, RANGE:
 			s.err = s.c.error(rc)
 		}
 		return nil

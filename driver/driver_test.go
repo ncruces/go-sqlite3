@@ -541,10 +541,11 @@ func Test_ColumnType_ScanType(t *testing.T) {
 	}
 }
 
-func Test_rows_ScanColumn(t *testing.T) {
+func Test_rows_ScanColumn_time(t *testing.T) {
 	t.Parallel()
 	dsn := memdb.TestDB(t)
 
+	ctx := testcfg.Context(t)
 	db, err := Open(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -552,12 +553,12 @@ func Test_rows_ScanColumn(t *testing.T) {
 	defer db.Close()
 
 	var tm time.Time
-	err = db.QueryRow(`SELECT NULL`).Scan(&tm)
+	err = db.QueryRowContext(ctx, `SELECT NULL`).Scan(&tm)
 	if err == nil {
 		t.Error("want error")
 	}
 	// TODO(go1.27): drop "sql: Scan error" fallback.
-	err = db.QueryRow(`SELECT datetime()`).Scan(&tm)
+	err = db.QueryRowContext(ctx, `SELECT datetime()`).Scan(&tm)
 	if err != nil && !strings.HasPrefix(err.Error(), "sql: Scan error") {
 		t.Error(err)
 	}
@@ -566,17 +567,56 @@ func Test_rows_ScanColumn(t *testing.T) {
 	}
 
 	var nt sql.NullTime
-	err = db.QueryRow(`SELECT NULL`).Scan(&nt)
+	err = db.QueryRowContext(ctx, `SELECT NULL`).Scan(&nt)
 	if err != nil {
 		t.Error(err)
 	}
 	// TODO(go1.27): drop "sql: Scan error" fallback.
-	err = db.QueryRow(`SELECT datetime()`).Scan(&nt)
+	err = db.QueryRowContext(ctx, `SELECT datetime()`).Scan(&nt)
 	if err != nil && !strings.HasPrefix(err.Error(), "sql: Scan error") {
 		t.Error(err)
 	}
 	if err == nil && nt.Time.IsZero() {
 		t.Error(nt.Time)
+	}
+}
+
+func Test_rows_ScanColumn_blob(t *testing.T) {
+	t.Parallel()
+	dsn := memdb.TestDB(t)
+
+	ctx := testcfg.Context(t)
+	db, err := Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	rows, err := db.QueryContext(ctx, `
+		VALUES (NULL), (x''), (x'cafebabe'), (x'babe'), (NULL)
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+
+	var buf []byte
+	var got [][]byte
+	for rows.Next() {
+		err = rows.Scan(&buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, buf)
+	}
+	err = rows.Err()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := [][]byte{nil, {}, {0xca, 0xfe, 0xba, 0xbe}, {0xba, 0xbe}, nil}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
 	}
 }
 
