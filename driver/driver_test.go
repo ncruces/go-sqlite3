@@ -578,6 +578,35 @@ func Test_rows_ScanColumn(t *testing.T) {
 	if err == nil && nt.Time.IsZero() {
 		t.Error(nt.Time)
 	}
+
+	rows, err := db.Query(`VALUES (x''), (x'cafe'), (x'babe')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+
+	var buf []byte
+	var got [][]byte
+	for rows.Next() {
+		err = rows.Scan(&buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, buf)
+	}
+	want := [][]byte{{}, {0xca, 0xfe}, {0xba, 0xbe}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+
+	var nb sql.Null[[]byte]
+	err = db.QueryRow(`SELECT x''`).Scan(&nb)
+	if err != nil {
+		t.Error(err)
+	}
+	if nb.V == nil {
+		t.Error("want empty, got nil")
+	}
 }
 
 func Benchmark_loop(b *testing.B) {

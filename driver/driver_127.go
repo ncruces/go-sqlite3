@@ -3,6 +3,7 @@
 package driver
 
 import (
+	"bytes"
 	"database/sql"
 	"database/sql/driver"
 	"math"
@@ -40,6 +41,9 @@ func (r *rows) ScanColumn(ctx driver.ScanContext, i int, dest any) error {
 			b = r.stmt.ColumnRawText(i)
 		} else {
 			b = r.stmt.ColumnRawBlob(i)
+			if b == nil { // Empty, not NULL.
+				b = []byte{}
+			}
 		}
 		switch d := dest.(type) {
 		case *sql.RawBytes:
@@ -53,7 +57,7 @@ func (r *rows) ScanColumn(ctx driver.ScanContext, i int, dest any) error {
 			d.Valid = true
 			return nil
 		case *[]byte:
-			*d = append((*d)[:0], b...)
+			*d = bytes.Clone(b)
 			return nil
 		}
 		src = b
