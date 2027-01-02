@@ -232,6 +232,13 @@ func (f TimeFormat) Decode(v any) (time.Time, error) {
 	case TimeFormatAuto:
 		switch s := v.(type) {
 		case string:
+			// Fast path for SQLite's CURRENT_TIMESTAMP.
+			if len(s) == len(TimeFormat3) && s[10] == ' ' {
+				if t, err := time.Parse(string(TimeFormat3), s); err == nil {
+					return t, nil
+				}
+			}
+
 			i, err := strconv.ParseInt(s, 10, 64)
 			if err == nil {
 				v = i
