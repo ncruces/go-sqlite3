@@ -8,6 +8,7 @@ import (
 
 	"github.com/ncruces/go-sqlite3"
 	"github.com/ncruces/go-sqlite3/driver"
+	"github.com/ncruces/go-sqlite3/internal/errutil"
 	"github.com/ncruces/go-sqlite3/internal/testcfg"
 	"github.com/ncruces/go-sqlite3/vfs/memdb"
 )
@@ -127,6 +128,36 @@ func TestTimeFormat_Decode(t *testing.T) {
 				t.Errorf("%q.Decode(%v) = %v, want %v", tt.fmt, tt.val, off, tt.wantOff)
 			}
 		})
+	}
+}
+
+func TestTimeFormatAuto_timestamp(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		value string
+		want  time.Time
+		err   error
+	}{
+		{"2024-02-29 23:59:59", time.Date(2024, 2, 29, 23, 59, 59, 0, time.UTC), nil},
+		{"2023-02-29 23:59:59", time.Time{}, errutil.TimeErr},
+		{"2024-02-29 24:00:00", time.Time{}, errutil.TimeErr},
+		// Same length, but parsed by TimeFormat2TZ.
+		{"2024-02-29   12:34Z", time.Date(2024, 2, 29, 12, 34, 0, 0, time.UTC), nil},
+	}
+	for _, tt := range tests {
+		got, err := sqlite3.TimeFormatAuto.Decode(tt.value)
+		if got != tt.want || err != tt.err {
+			t.Errorf("Decode(%q) = %v, %v, want %v, %v", tt.value, got, err, tt.want, tt.err)
+		}
+	}
+}
+
+func BenchmarkTimeFormatAuto_timestamp(b *testing.B) {
+	for b.Loop() {
+		if _, err := sqlite3.TimeFormatAuto.Decode("2024-02-29 23:59:59"); err != nil {
+			b.Fatal(err)
+		}
 	}
 }
 
